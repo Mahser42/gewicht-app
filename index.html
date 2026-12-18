@@ -140,7 +140,7 @@ input[type=file]{display:none}
    </div>
    <input type="file" id="file" accept=".json,application/json">
    <p class="msg" id="bmsg"></p>
-   <p class="note">Deine Messungen werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere ab und zu eine Sicherung (z. B. in Google Drive), damit nichts verloren geht, wenn du das Handy wechselst oder die Browserdaten löschst.</p>
+   <p class="note">Eine Sicherungsdatei enthält Gewicht <b>und</b> Training. Deine Daten werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere die Sicherung z. B. in Google Drive, damit nichts verloren geht, wenn du das Handy wechselst oder die Browserdaten löschst. Nach einer Woche ohne Sicherung erinnert dich die App.</p>
   </details>
 
  </div>
@@ -148,6 +148,7 @@ input[type=file]{display:none}
 
 <div id="toast" role="status"><span id="ttxt"></span><button type="button" id="undo">Rückgängig</button></div>
 
+<script src="backup.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -308,23 +309,16 @@ $('doimp').addEventListener('click',()=>{
  merge(l);$('paste').value='';$('impmsg').textContent=l.length+' Messungen übernommen.';
 });
 
-/* ---------- Sicherung ---------- */
+/* ---------- Sicherung (gemeinsam für Gewicht und Training, siehe backup.js) ---------- */
 $('backup').addEventListener('click',async()=>{
- const name='gewicht-sicherung-'+today()+'.json',json=JSON.stringify({app:'gewichtsverlauf',version:1,entries,settings},null,1);
- const file=new File([json],name,{type:'application/json'});
- try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Gewicht-Sicherung'});$('bmsg').textContent='Sicherung geteilt.';return}}catch(e){if(e.name==='AbortError')return}
- const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('bmsg').textContent='Sicherung „'+name+'“ heruntergeladen.';
+ if(!window.Fitness){$('bmsg').textContent='Sicherung gerade nicht verfügbar. Bitte mit Internet neu öffnen.';return}
+ try{const m=await Fitness.backup();if(m)$('bmsg').textContent=m}catch(e){$('bmsg').textContent='Sicherung fehlgeschlagen.'}
 });
 $('restore').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{
- const f=$('file').files[0];if(!f)return;
- try{const d=JSON.parse(await f.text());
-  const l=(d.entries||[]).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date)&&+e.kg>0).map(e=>({id:e.date,date:e.date,kg:+e.kg}));
-  if(!l.length)throw 0;
-  if(d.settings)settings={...settings,...d.settings};
-  merge(l);showSettings();$('bmsg').textContent=l.length+' Messungen aus der Sicherung geladen.';
- }catch(e){$('bmsg').textContent='Diese Datei ist keine gültige Sicherung.'}
+ const f=$('file').files[0];if(!f||!window.Fitness)return;
+ try{const m=await Fitness.restore(f);load();showSettings();render();$('bmsg').textContent=m}
+ catch(e){$('bmsg').textContent='Diese Datei ist keine gültige Sicherung.'}
  $('file').value='';
 });
 
@@ -340,6 +334,7 @@ navigator.storage?.persist?.().catch(()=>{});
 $('fdate').value=today();
 load();showSettings();render();
 if(!entries.length)$('imp').open=true;
+window.Fitness?.banner(document.querySelector('main .wrap'));
 }
 </script>
 </body>

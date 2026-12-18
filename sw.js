@@ -1,6 +1,6 @@
 // Offline-Speicher für die App-Dateien. Bei Änderungen VERSION erhöhen.
-const VERSION = 'gewicht-v2';
-const FILES = ['./', './index.html', './manifest.webmanifest',
+const VERSION = 'gewicht-v3';
+const FILES = ['./', './index.html', './backup.js', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
 self.addEventListener('install', e => {

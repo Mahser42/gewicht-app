@@ -154,14 +154,14 @@ a{color:inherit}
   </details>
 
   <details style="margin-top:12px">
-   <summary>Sicherung</summary>
+   <summary>Sicherung (Training und Gewicht)</summary>
    <div class="btns">
     <button type="button" class="ghost" id="backup">Sicherung speichern</button>
     <button type="button" class="ghost" id="restore">Sicherung laden</button>
    </div>
    <input type="file" id="file" accept=".json,application/json">
    <p class="msg" id="bmsg"></p>
-   <p class="note">Deine Trainings werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere ab und zu eine Sicherung (z. B. in Google Drive), damit nichts verloren geht.</p>
+   <p class="note">Eine Sicherungsdatei enthält Training <b>und</b> Gewicht. Deine Daten werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere die Sicherung z. B. in Google Drive, damit nichts verloren geht. Nach einer Woche ohne Sicherung erinnert dich die App.</p>
   </details>
 
  </div>
@@ -169,6 +169,7 @@ a{color:inherit}
 
 <div id="toast" role="status"><span id="ttxt"></span><button type="button" id="undo">Rückgängig</button></div>
 
+<script src="../backup.js"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -497,24 +498,16 @@ $('plansave').addEventListener('click',()=>{
 });
 $('planreset').addEventListener('click',()=>{$('plantxt').value=DEFPLAN;$('planmsg').textContent='Ursprünglicher Plan eingefügt – zum Übernehmen „Plan speichern“ tippen.'});
 
-/* ---------- Sicherung ---------- */
+/* ---------- Sicherung (gemeinsam für Gewicht und Training, siehe backup.js) ---------- */
 $('backup').addEventListener('click',async()=>{
- const name='training-sicherung-'+today()+'.json',json=JSON.stringify({app:'trainings-tagebuch',version:1,...data},null,1);
- const file=new File([json],name,{type:'application/json'});
- try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Training-Sicherung'});$('bmsg').textContent='Sicherung geteilt.';return}}catch(e){if(e.name==='AbortError')return}
- const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
- setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('bmsg').textContent='Sicherung „'+name+'“ heruntergeladen.';
+ if(!window.Fitness){$('bmsg').textContent='Sicherung gerade nicht verfügbar. Bitte mit Internet neu öffnen.';return}
+ try{const m=await Fitness.backup();if(m)$('bmsg').textContent=m}catch(e){$('bmsg').textContent='Sicherung fehlgeschlagen.'}
 });
 $('restore').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async()=>{
- const f=$('file').files[0];if(!f)return;
- try{const d=JSON.parse(await f.text());
-  if(d.app!=='trainings-tagebuch'||!Array.isArray(d.workouts))throw 0;
-  const have=new Set(data.workouts.map(w=>w.id));let n=0;
-  for(const w of d.workouts)if(w&&w.id&&/^\d{4}-\d\d-\d\d$/.test(w.date)&&Array.isArray(w.ex)&&!have.has(w.id)){data.workouts.push(w);n++}
-  if(Array.isArray(d.plan)&&d.plan.length)data.plan=d.plan;
-  save();render();$('plantxt').value=planText(data.plan);$('bmsg').textContent=n+' Trainings aus der Sicherung geladen.';
- }catch(e){$('bmsg').textContent='Diese Datei ist keine gültige Trainings-Sicherung.'}
+ const f=$('file').files[0];if(!f||!window.Fitness)return;
+ try{const m=await Fitness.restore(f);load();$('plantxt').value=planText(data.plan);render();$('bmsg').textContent=m}
+ catch(e){$('bmsg').textContent='Diese Datei ist keine gültige Sicherung.'}
  $('file').value='';
 });
 
@@ -537,6 +530,7 @@ navigator.storage?.persist?.().catch(()=>{});
 /* ---------- Start ---------- */
 function render(){renderHead();renderStart();renderEditor();renderHist();renderProgSel()}
 load();$('plantxt').value=planText(data.plan);render();
+window.Fitness?.banner(document.querySelector('main .wrap'));
 }
 </script>
 </body>
