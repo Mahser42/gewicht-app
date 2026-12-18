@@ -44,8 +44,9 @@ button.acc{background:var(--acc);color:#141a33}
 .days{display:grid;gap:10px}
 .day{display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:12px 16px;background:var(--card);color:var(--ink);border:2px solid var(--line);min-height:64px}
 .day small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-.day.next{border-color:var(--acc)}
-.day .tag{font-size:13px;color:var(--acc);white-space:nowrap}
+.pick{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}
+.pick button{min-height:44px;padding:0 14px;font-size:15px;background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.pick button[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:#141a33}
 .whead{display:flex;justify-content:space-between;align-items:end;gap:10px;flex-wrap:wrap;margin-bottom:14px}
 .whead label{width:180px}
 .ex{background:var(--card);border-radius:14px;padding:14px;margin-bottom:12px}
@@ -120,6 +121,8 @@ a{color:inherit}
     <h2 id="wtitle" style="margin:0">Training</h2>
     <label>Datum<input type="date" id="wdate"></label>
    </div>
+   <p class="note" style="margin:0 0 6px">Was trainierst du heute? Tippen zum Wechseln:</p>
+   <div class="pick" id="pick" role="group" aria-label="Trainingstag wählen"></div>
    <div id="exlist"></div>
    <form class="addex" id="addex" autocomplete="off">
     <label>Weitere Übung<input id="exname" list="exnames" placeholder="z. B. Bauchpresse"></label>
@@ -263,11 +266,15 @@ function setsTxt(sets){
 }
 // Doppelte Progression: alle Sätze am oberen Ende → Gewicht erhöhen
 function ready(e,planned){const d=e.sets.filter(done);return d.length>=Math.max(1,planned||0)&&d.every(s=>s.reps>=e.rmax)}
-function nextDay(){
- const p=data.plan;if(!p.length)return null;
- const last=finished().find(w=>p.some(d=>d.name===w.day));
- if(!last)return p[0];
- return p[(p.findIndex(d=>d.name===last.day)+1)%p.length];
+const FREE='Freies Training';
+// Übungen eines Plantags mit den Gewichten vom letzten Mal vorbereiten
+function buildEx(d){
+ if(!d)return[];
+ return d.ex.map(p=>{
+  const l=lastEx(p.name,d.name);const sets=[];
+  for(let i=0;i<p.sets;i++){const ls=l&&(l.e.sets.filter(done)[i]||l.e.sets.filter(done).at(-1));sets.push({kg:ls?ls.kg:p.kg,reps:null})}
+  return{name:p.name,rmin:p.rmin,rmax:p.rmax,planned:p.sets,sets};
+ });
 }
 const weekStart=s=>{const t=dms(s);return t-((new Date(t).getUTCDay()+6)%7)*864e5};
 
@@ -275,8 +282,8 @@ const weekStart=s=>{const t=dms(s);return t-((new Date(t).getUTCDay()+6)%7)*864e
 function renderHead(){
  const fw=finished(),act=data.workouts.find(w=>w.id===data.active);
  if(act){$('headline').textContent=act.day||'Training';$('headsub').textContent='Läuft gerade · '+wday(act.date)+', '+dDE(act.date)}
- else{const n=nextDay();$('headline').textContent=n?n.name:'Kein Plan';
-  $('headsub').textContent=fw.length?'Als Nächstes · zuletzt '+(fw[0].day||'Training')+' am '+wday(fw[0].date)+', '+dDE(fw[0].date):'Als Nächstes · dein erstes Training'}
+ else{$('headline').textContent='Was trainierst du heute?';
+  $('headsub').textContent=fw.length?'Zuletzt '+(fw[0].day||'Training')+' am '+wday(fw[0].date)+', '+dDE(fw[0].date):'Wähl unten einen Tag aus und leg los.'}
  const all=data.workouts,t=today(),ws=weekStart(t);
  $('cweek').textContent=all.filter(w=>weekStart(w.date)===ws).length;
  $('cmonth').textContent=all.filter(w=>w.date.slice(0,7)===t.slice(0,7)).length;
@@ -304,25 +311,20 @@ function drawWeeks(){
 
 /* ---------- Start ---------- */
 function renderStart(){
- const box=$('days');box.textContent='';const nx=nextDay();
- for(const d of data.plan){
-  const b=document.createElement('button');b.type='button';b.className='day'+(d===nx?' next':'');b.dataset.day=d.name;
+ const box=$('days');box.textContent='';
+ for(const d of [...data.plan,{name:FREE,ex:[],free:true}]){
+  const b=document.createElement('button');b.type='button';b.className='day';b.dataset.day=d.name;
   const l=finished().find(w=>w.day===d.name);
   const s=document.createElement('span');s.textContent=d.name;
-  const sm=document.createElement('small');sm.textContent=pl(d.ex.length,'Übung','Übungen')+' · '+(l?'zuletzt '+wday(l.date)+', '+dDE(l.date):'noch nie');s.append(sm);
+  const sm=document.createElement('small');sm.textContent=(d.free?'Übungen selbst zusammenstellen':pl(d.ex.length,'Übung','Übungen'))+' · '+(l?'zuletzt '+wday(l.date)+', '+dDE(l.date):'noch nie');s.append(sm);
   b.append(s);
-  if(d===nx){const t=document.createElement('span');t.className='tag';t.textContent='Als Nächstes';b.append(t)}
   box.append(b);
  }
 }
 $('days').addEventListener('click',ev=>{
  const b=ev.target.closest('[data-day]');if(!b)return;
- const d=data.plan.find(x=>x.name===b.dataset.day);if(!d)return;
- const w={id:uid(),ts:Date.now(),date:today(),day:d.name,ex:d.ex.map(p=>{
-  const l=lastEx(p.name,d.name);const sets=[];
-  for(let i=0;i<p.sets;i++){const ls=l&&(l.e.sets.filter(done)[i]||l.e.sets.filter(done).at(-1));sets.push({kg:ls?ls.kg:p.kg,reps:null})}
-  return{name:p.name,rmin:p.rmin,rmax:p.rmax,planned:p.sets,sets};
- })};
+ const name=b.dataset.day,d=data.plan.find(x=>x.name===name);
+ const w={id:uid(),ts:Date.now(),date:today(),day:d?d.name:FREE,ex:buildEx(d)};
  data.workouts.push(w);data.active=w.id;save();render();
  $('editor').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
 });
@@ -332,6 +334,8 @@ const act=()=>data.workouts.find(w=>w.id===data.active);
 function renderEditor(){
  const w=act();$('editor').hidden=!w;$('startbox').hidden=!!w;if(!w)return;
  $('wtitle').textContent=w.day||'Training';$('wdate').value=w.date;
+ const pk=$('pick');pk.textContent='';
+ for(const n of [...data.plan.map(d=>d.name),FREE]){const b=document.createElement('button');b.type='button';b.dataset.pick=n;b.textContent=n===FREE?'Frei':n;b.setAttribute('aria-pressed',String(n===w.day));pk.append(b)}
  const box=$('exlist');box.textContent='';
  w.ex.forEach((e,ei)=>{
   const c=document.createElement('div');c.className='ex';c.dataset.e=ei;
@@ -388,6 +392,12 @@ $('addex').addEventListener('submit',ev=>{
  const l=lastEx(n,w.day,w.id),kg=l?l.e.sets.filter(done).at(-1).kg:p?p.kg:null;
  w.ex.push({name:p?p.name:n,rmin:p?.rmin||0,rmax:p?.rmax||0,planned:p?.sets||0,sets:Array.from({length:p?.sets||3},()=>({kg,reps:null}))});
  $('exname').value='';save();renderEditor();
+});
+$('pick').addEventListener('click',ev=>{
+ const b=ev.target.closest('[data-pick]'),w=act();if(!b||!w||b.dataset.pick===w.day)return;
+ const prev={day:w.day,ex:w.ex},d=data.plan.find(x=>x.name===b.dataset.pick);
+ w.day=d?d.name:FREE;w.ex=buildEx(d);save();render();
+ toast('Gewechselt zu '+w.day,()=>{const x=data.workouts.find(y=>y===w);if(!x)return;x.day=prev.day;x.ex=prev.ex;save();render()});
 });
 $('wdate').addEventListener('change',()=>{const w=act(),v=$('wdate').value;if(w&&v){w.date=v;save();renderHead()}});
 $('finish').addEventListener('click',()=>{

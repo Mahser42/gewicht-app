@@ -1,5 +1,5 @@
 // Offline-Speicher für die App-Dateien. Bei Änderungen VERSION erhöhen.
-const VERSION = 'training-v1';
+const VERSION = 'training-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest',
   './icons/icon-192.png', './icons/icon-512.png', './icons/maskable-512.png', './icons/apple-touch-icon.png'];
 
