@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Gewichtsverlauf</title>
+<meta name="theme-color" content="#00463c">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Gewicht">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0c1716);--ink:light-dark(#10201f,#e9f2f0);--mute:light-dark(#5b6b69,#9db0ad);
+--top:#00463c;--topink:#ffffff;--lime:#e6f5c8;--acc:#ff6f59;--line:light-dark(#e2e8e6,#22302e);--card:light-dark(#f3f6f5,#13211f)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;-webkit-tap-highlight-color:transparent;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+.band{padding:24px max(16px,5vw,env(safe-area-inset-right,0px)) 24px max(16px,5vw,env(safe-area-inset-left,0px))}
+.wrap{max-width:760px;margin:0 auto}
+header{background:var(--top);color:var(--topink);padding-top:max(20px,env(safe-area-inset-top,0px))}
+h1,h2{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.05;margin:0}
+h1{font-size:15px;font-weight:600;color:var(--lime);letter-spacing:0}
+.now{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin:8px 0 4px}
+.now b{font:700 clamp(52px,15vw,84px)/1 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.now span{font-size:22px;color:var(--lime)}
+.sub{color:var(--lime);margin:0}
+.figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;margin-top:20px;border-top:1px solid #ffffff33;padding-top:14px}
+.figs div{font-size:13px;color:var(--lime)}
+.figs strong{display:block;font:700 26px/1.15 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#fff}
+.goal{margin-top:18px}
+.bar{height:10px;background:#ffffff26;border-radius:5px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:5px}
+.goal p{margin:0;font-size:14px;color:var(--lime);display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#chart{display:block;width:100%;height:220px;margin-top:18px}
+#chart text{font:12px system-ui,sans-serif;fill:#cfe3dd}
+h2{font-size:24px;margin-bottom:12px}
+form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto;gap:10px;align-items:end}
+label{font-size:14px;color:var(--mute);display:grid;gap:4px}
+input{font:16px system-ui,sans-serif;height:48px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);width:100%}
+input:focus-visible,button:focus-visible,summary:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{font:600 16px system-ui,sans-serif;min-height:48px;padding:0 18px;border:0;border-radius:10px;background:var(--top);color:#fff;cursor:pointer}
+:root:not([data-theme=light]) button{background:light-dark(var(--top),#1f7a69)}
+button.ghost{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#cancel{display:none;margin-top:10px}
+.edit #cancel{display:inline-block}
+.msg{font-size:14px;color:var(--acc);min-height:20px;margin:6px 0 0}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th{font-size:13px;font-weight:500;color:var(--mute);text-align:right;padding:8px 6px;border-bottom:1px solid var(--line)}
+th:first-child,td:first-child{text-align:left}
+td{text-align:right;padding:0 6px;height:48px;border-bottom:1px solid var(--line)}
+tr[data-id]{cursor:pointer}
+tr[data-id]:hover td{background:var(--card)}
+.dn{color:light-dark(#0b7a5e,#5fd3ad)}.up{color:var(--acc)}
+td.x{width:44px;padding:0}
+td.x button{background:transparent;color:var(--mute);min-height:44px;width:44px;padding:0;font-size:20px;font-weight:400}
+details{border-top:1px solid var(--line);padding-top:12px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.set{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0 14px}
+.note{font-size:13px;color:var(--mute)}
+#toast{position:fixed;left:50%;bottom:max(16px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:#10201f;color:#fff;padding:6px 6px 6px 16px;border-radius:12px;display:none;align-items:center;gap:12px;box-shadow:0 6px 24px #0004;z-index:5;width:max-content;max-width:calc(100% - 32px)}
+#toast.on{display:flex}
+#toast button{background:var(--acc);color:#10201f;min-height:40px}
+.empty{padding:20px 0;color:var(--mute)}
+textarea{font:15px/1.4 ui-monospace,monospace;width:100%;min-height:140px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink)}
+.btns{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0}
+#install{display:none;background:var(--acc);color:#10201f;margin-top:16px}
+#install.on{display:inline-block}
+input[type=file]{display:none}
+@media(max-width:480px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form button[type=submit]{grid-column:1/-1}.figs strong{font-size:22px}th,td{padding-inline:3px}table{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="band">
+ <div class="wrap">
+  <h1>Gewichtsverlauf</h1>
+  <div class="now"><b id="cur">–</b><span>kg</span></div>
+  <p class="sub" id="since">Daten werden geladen …</p>
+  <div class="figs">
+   <div><strong id="lost">–</strong>abgenommen</div>
+   <div><strong id="bmi">–</strong><span id="bmicat">BMI</span></div>
+   <div><strong id="pace">–</strong>kg pro Woche</div>
+  </div>
+  <div class="goal" id="goalbox" hidden>
+   <div class="bar"><i id="goalbar"></i></div>
+   <p><span id="goaltxt"></span><span id="goalleft"></span></p>
+  </div>
+  <svg id="chart" role="img" aria-label="Gewichtskurve"></svg>
+  <button type="button" id="install">App installieren</button>
+ </div>
+</header>
+
+<main class="band">
+ <div class="wrap">
+  <h2 id="ftitle">Gewicht eintragen</h2>
+  <form id="f" autocomplete="off">
+   <label>Datum<input type="date" id="fdate" required></label>
+   <label>Gewicht (kg)<input type="text" id="fkg" inputmode="decimal" placeholder="z. B. 111,0" required></label>
+   <button type="submit" id="fsave">Speichern</button>
+  </form>
+  <button type="button" class="ghost" id="cancel">Abbrechen</button>
+  <p class="msg" id="fmsg"></p>
+
+  <h2 style="margin-top:20px">Alle Messungen</h2>
+  <p class="note">Tippe auf eine Zeile, um sie zu ändern.</p>
+  <div id="listwrap">
+   <table id="list">
+    <thead><tr><th>Datum</th><th>Gewicht</th><th>Veränd.</th><th>Gesamt</th><th>BMI</th><th></th></tr></thead>
+    <tbody id="rows"></tbody>
+   </table>
+   <p class="empty" id="empty" hidden>Noch keine Messungen. Trag oben dein erstes Gewicht ein – oder übernimm deine bisherigen Werte unten unter „Daten übernehmen“.</p>
+  </div>
+
+  <details style="margin-top:24px" id="imp">
+   <summary>Daten übernehmen</summary>
+   <p class="note">Kopiere deine Werte aus Google Sheets (Spalten Datum und Gewicht markieren und kopieren) oder aus der alten Version der App („Als Tabelle kopieren“) und füge sie hier ein. Messungen mit gleichem Datum werden überschrieben.</p>
+   <textarea id="paste" placeholder="14.09.2026	135,2&#10;26.09.2026	133,9"></textarea>
+   <div class="btns"><button type="button" id="doimp">Übernehmen</button></div>
+   <p class="msg" id="impmsg"></p>
+  </details>
+
+  <details style="margin-top:12px">
+   <summary>Einstellungen und Sicherung</summary>
+   <div class="set">
+    <label>Körpergröße (cm)<input type="number" id="sheight" inputmode="numeric" min="100" max="250"></label>
+    <label>Zielgewicht (kg)<input type="text" id="sgoal" inputmode="decimal" placeholder="z. B. 95"></label>
+   </div>
+   <div class="btns">
+    <button type="button" class="ghost" id="backup">Sicherung speichern</button>
+    <button type="button" class="ghost" id="restore">Sicherung laden</button>
+    <button type="button" class="ghost" id="copy">Als Tabelle kopieren</button>
+   </div>
+   <input type="file" id="file" accept=".json,application/json">
+   <p class="msg" id="bmsg"></p>
+   <p class="note">Deine Messungen werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere ab und zu eine Sicherung (z. B. in Google Drive), damit nichts verloren geht, wenn du das Handy wechselst oder die Browserdaten löschst.</p>
+  </details>
+ </div>
+</main>
+
+<div id="toast" role="status"><span id="ttxt"></span><button type="button" id="undo">Rückgängig</button></div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const nf1=new Intl.NumberFormat('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1});
+const f1=n=>nf1.format(n);
+const sgn=n=>(n>0?'+':n<0?'−':'')+f1(Math.abs(n));
+const pad=n=>String(n).padStart(2,'0');
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dDE=s=>s.slice(8,10)+'.'+s.slice(5,7)+'.'+s.slice(0,4);
+const dms=s=>Date.UTC(+s.slice(0,4),+s.slice(5,7)-1,+s.slice(8,10));
+const num=v=>{const n=parseFloat(String(v).replace(',','.'));return isFinite(n)?n:NaN};
+
+let entries=[],settings={height:190,goal:null},editing=null,lastDel=null,store=null;
+
+/* ---------- Speicher: nur auf diesem Gerät ---------- */
+const LS='gewicht.v1';
+function load(){try{const d=JSON.parse(localStorage.getItem(LS));if(d){entries=(d.entries||[]).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date)&&e.kg>0);settings={...settings,...d.settings}}}catch(e){}}
+function save(){try{localStorage.setItem(LS,JSON.stringify({entries,settings}))}catch(e){$('fmsg').textContent='Speichern auf dem Gerät nicht möglich.'}}
+async function putEntry(){save()}
+async function delEntry(){save()}
+async function putSettings(){save()}
+
+/* ---------- Berechnung ---------- */
+function rows(){
+ const s=[...entries].sort((a,b)=>a.date<b.date?-1:1),h=settings.height/100;
+ return s.map((e,i)=>({...e,ch:i?e.kg-s[i-1].kg:0,tot:s[0].kg-e.kg,bmi:h?e.kg/(h*h):0}));
+}
+function cat(b){return b<18.5?'Untergewicht':b<25?'Normalgewicht':b<30?'Übergewicht':b<35?'Adipositas I':b<40?'Adipositas II':'Adipositas III'}
+
+/* ---------- Anzeige ---------- */
+function render(){
+ const r=rows(),n=r.length,last=r[n-1],first=r[0];
+ $('empty').hidden=!!n;$('list').hidden=!n;
+ if(!n){$('cur').textContent='–';$('since').textContent='Noch keine Messungen';$('lost').textContent=$('bmi').textContent=$('pace').textContent='–';$('goalbox').hidden=true;draw();return}
+ $('cur').textContent=f1(last.kg);
+ const days=(dms(last.date)-dms(first.date))/864e5;
+ $('since').textContent='Stand '+dDE(last.date)+' · Start '+f1(first.kg)+' kg am '+dDE(first.date);
+ $('lost').textContent=f1(last.tot)+' kg';
+ $('bmi').textContent=f1(last.bmi);$('bmicat').textContent='BMI · '+cat(last.bmi);
+ $('pace').textContent=days>=7?f1(last.tot/days*7):'–';
+ const g=settings.goal;
+ if(g&&first.kg>g){
+  const p=Math.max(0,Math.min(1,(first.kg-last.kg)/(first.kg-g)));
+  $('goalbox').hidden=false;$('goalbar').style.width=(p*100)+'%';
+  $('goaltxt').textContent=Math.round(p*100)+' % bis zum Ziel von '+f1(g)+' kg';
+  const left=last.kg-g,pw=days>=7?last.tot/days*7:0;
+  $('goalleft').textContent=left<=0?'Ziel erreicht!':'noch '+f1(left)+' kg'+(pw>0?' · ca. '+Math.ceil(left/pw)+' Wochen':'');
+ }else $('goalbox').hidden=true;
+ const tb=$('rows');tb.textContent='';
+ for(const e of [...r].reverse()){
+  const tr=document.createElement('tr');tr.dataset.id=e.id;
+  const cells=[dDE(e.date),f1(e.kg),e.ch?sgn(e.ch):'0,0',f1(e.tot),f1(e.bmi)];
+  cells.forEach((t,i)=>{const td=document.createElement('td');td.textContent=t;if(i==2&&e.ch)td.className=e.ch<0?'dn':'up';tr.append(td)});
+  const td=document.createElement('td');td.className='x';
+  const b=document.createElement('button');b.type='button';b.textContent='×';b.dataset.del=e.id;b.setAttribute('aria-label','Messung vom '+dDE(e.date)+' löschen');
+  td.append(b);tr.append(td);tb.append(tr);
+ }
+ draw();
+}
+
+function draw(){
+ const svg=$('chart'),W=svg.clientWidth||320,H=220,r=rows(),NS='http://www.w3.org/2000/svg';
+ svg.setAttribute('viewBox','0 0 '+W+' '+H);svg.textContent='';
+ if(r.length<2)return;
+ const L=36,R=12,T=14,B=26;
+ const x0=dms(r[0].date),x1=dms(r[r.length-1].date);
+ let lo=Math.min(...r.map(e=>e.kg)),hi=Math.max(...r.map(e=>e.kg));
+ const g=settings.goal;if(g&&g<lo&&lo-g<(hi-lo)*0.6)lo=g;
+ lo=Math.floor(lo-1);hi=Math.ceil(hi+1);
+ const X=t=>L+(t-x0)/(x1-x0||1)*(W-L-R),Y=k=>T+(hi-k)/(hi-lo)*(H-T-B);
+ const el=(n,a,t)=>{const e=document.createElementNS(NS,n);for(const k in a)e.setAttribute(k,a[k]);if(t!=null)e.textContent=t;svg.append(e);return e};
+ const step=Math.max(1,Math.ceil((hi-lo)/4/5)*5);
+ for(let k=Math.ceil(lo/step)*step;k<=hi;k+=step){el('line',{x1:L,x2:W-R,y1:Y(k),y2:Y(k),stroke:'#ffffff22'});el('text',{x:L-6,y:Y(k)+4,'text-anchor':'end'},k)}
+ const mon=['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'];
+ const d=new Date(x0);let m=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1));
+ while(+m<=x1){const xx=X(+m);if(xx>L+14&&xx<W-R-14){el('line',{x1:xx,x2:xx,y1:T,y2:H-B,stroke:'#ffffff14'});el('text',{x:xx,y:H-8,'text-anchor':'middle'},mon[m.getUTCMonth()])}m=new Date(Date.UTC(m.getUTCFullYear(),m.getUTCMonth()+1,1))}
+ if(g&&g>=lo&&g<=hi){el('line',{x1:L,x2:W-R,y1:Y(g),y2:Y(g),stroke:'#ff6f59','stroke-dasharray':'5 5','stroke-width':1.5});el('text',{x:W-R,y:Y(g)-6,'text-anchor':'end',style:'fill:#ff6f59'},'Ziel '+f1(g))}
+ const pts=r.map(e=>[X(dms(e.date)),Y(e.kg)]);
+ const p=pts.map((q,i)=>(i?'L':'M')+q[0].toFixed(1)+' '+q[1].toFixed(1)).join('');
+ el('path',{d:p+'L'+pts.at(-1)[0]+' '+(H-B)+'L'+pts[0][0]+' '+(H-B)+'Z',fill:'#e6f5c81f'});
+ el('path',{d:p,fill:'none',stroke:'#e6f5c8','stroke-width':2.5,'stroke-linejoin':'round'});
+ const lp=pts.at(-1);el('circle',{cx:lp[0],cy:lp[1],r:5,fill:'#ff6f59',stroke:'#00463c','stroke-width':2});
+}
+const ro=new ResizeObserver(draw);ro.observe($('chart'));
+
+/* ---------- Formular ---------- */
+function startEdit(id){
+ const e=entries.find(x=>x.id===id);if(!e)return;
+ editing=id;$('fdate').value=e.date;$('fkg').value=f1(e.kg);
+ $('ftitle').textContent='Messung ändern';document.body.classList.add('edit');$('fmsg').textContent='';
+ $('ftitle').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('fkg').focus();
+}
+function stopEdit(){editing=null;$('ftitle').textContent='Gewicht eintragen';document.body.classList.remove('edit');$('fdate').value=today();$('fkg').value='';$('fmsg').textContent=''}
+
+$('f').addEventListener('submit',async ev=>{
+ ev.preventDefault();
+ const date=$('fdate').value,kg=Math.round(num($('fkg').value)*10)/10;
+ if(!date){$('fmsg').textContent='Bitte ein Datum wählen.';return}
+ if(!(kg>20&&kg<400)){$('fmsg').textContent='Bitte ein Gewicht zwischen 20 und 400 kg eingeben.';return}
+ const id=date;
+ if(editing&&editing!==id){entries=entries.filter(x=>x.id!==editing);try{await delEntry(editing)}catch(e){}}
+ const ex=entries.find(x=>x.id===id),wasNew=!ex;
+ if(ex)ex.kg=kg;else entries.push({id,date,kg});
+ render();
+ try{await putEntry({id,date,kg});$('fmsg').textContent=(editing||!wasNew?'Geändert: ':'Gespeichert: ')+dDE(date)+' · '+f1(kg)+' kg'}
+ catch(e){$('fmsg').textContent='Speichern fehlgeschlagen. Bitte noch einmal versuchen.'}
+ const m=$('fmsg').textContent;stopEdit();$('fmsg').textContent=m;
+});
+$('cancel').addEventListener('click',stopEdit);
+
+$('rows').addEventListener('click',async ev=>{
+ const del=ev.target.closest('[data-del]');
+ if(del){
+  const id=del.dataset.del,e=entries.find(x=>x.id===id);if(!e)return;
+  entries=entries.filter(x=>x.id!==id);lastDel=e;render();
+  try{await delEntry(id)}catch(err){}
+  $('ttxt').textContent='Messung vom '+dDE(e.date)+' gelöscht';$('toast').classList.add('on');
+  clearTimeout(window._t);window._t=setTimeout(()=>$('toast').classList.remove('on'),6000);
+  return;
+ }
+ const tr=ev.target.closest('tr[data-id]');if(tr)startEdit(tr.dataset.id);
+});
+$('undo').addEventListener('click',async()=>{
+ if(!lastDel)return;const e=lastDel;lastDel=null;
+ if(!entries.find(x=>x.id===e.id))entries.push(e);render();$('toast').classList.remove('on');
+ try{await putEntry(e)}catch(err){}
+});
+
+/* ---------- Einstellungen ---------- */
+$('sheight').addEventListener('change',()=>{const h=num($('sheight').value);if(h>=100&&h<=250){settings={...settings,height:h};render();putSettings().catch(()=>{})}});
+$('sgoal').addEventListener('change',()=>{const g=num($('sgoal').value);settings={...settings,goal:g>20?Math.round(g*10)/10:null};render();putSettings().catch(()=>{})});
+$('copy').addEventListener('click',async()=>{
+ const t='Datum\tGewicht (kg)\tVeränderung (kg)\tAbnahme gesamt (kg)\tBMI\n'+rows().map(e=>[dDE(e.date),f1(e.kg),f1(e.ch),f1(e.tot),f1(e.bmi)].join('\t')).join('\n');
+ try{await navigator.clipboard.writeText(t);$('copy').textContent='Kopiert!'}catch(e){$('copy').textContent='Kopieren nicht möglich'}
+ setTimeout(()=>$('copy').textContent='Als Tabelle kopieren',2000);
+});
+function showSettings(){$('sheight').value=settings.height||'';$('sgoal').value=settings.goal?f1(settings.goal):''}
+
+
+/* ---------- Übernehmen ---------- */
+function parseLines(t){
+ const out=[];
+ for(const line of t.split(/\r?\n/)){
+  const p=line.trim().split(/\t|;|\s{2,}|\s(?=\d)/).map(s=>s.trim()).filter(Boolean);
+  if(p.length<2)continue;
+  let d=p[0],m;
+  if(m=d.match(/^(\d{1,2})\.(\d{1,2})\.(\d{2,4})$/))d=(m[3].length==2?'20'+m[3]:m[3])+'-'+pad(m[2])+'-'+pad(m[1]);
+  if(!/^\d{4}-\d\d-\d\d$/.test(d))continue;
+  const kg=Math.round(num(p[1])*10)/10;
+  if(kg>20&&kg<400)out.push({id:d,date:d,kg});
+ }
+ return out;
+}
+function merge(list){for(const e of list){const x=entries.find(y=>y.id===e.id);if(x)x.kg=e.kg;else entries.push(e)}save();render()}
+$('doimp').addEventListener('click',()=>{
+ const l=parseLines($('paste').value);
+ if(!l.length){$('impmsg').textContent='Keine Messungen erkannt. Jede Zeile braucht ein Datum und ein Gewicht.';return}
+ merge(l);$('paste').value='';$('impmsg').textContent=l.length+' Messungen übernommen.';
+});
+
+/* ---------- Sicherung ---------- */
+$('backup').addEventListener('click',async()=>{
+ const name='gewicht-sicherung-'+today()+'.json',json=JSON.stringify({app:'gewichtsverlauf',version:1,entries,settings},null,1);
+ const file=new File([json],name,{type:'application/json'});
+ try{if(navigator.canShare?.({files:[file]})){await navigator.share({files:[file],title:'Gewicht-Sicherung'});$('bmsg').textContent='Sicherung geteilt.';return}}catch(e){if(e.name==='AbortError')return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(file);a.download=name;document.body.append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(a.href),5000);$('bmsg').textContent='Sicherung „'+name+'“ heruntergeladen.';
+});
+$('restore').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async()=>{
+ const f=$('file').files[0];if(!f)return;
+ try{const d=JSON.parse(await f.text());
+  const l=(d.entries||[]).filter(e=>/^\d{4}-\d\d-\d\d$/.test(e.date)&&+e.kg>0).map(e=>({id:e.date,date:e.date,kg:+e.kg}));
+  if(!l.length)throw 0;
+  if(d.settings)settings={...settings,...d.settings};
+  merge(l);showSettings();$('bmsg').textContent=l.length+' Messungen aus der Sicherung geladen.';
+ }catch(e){$('bmsg').textContent='Diese Datei ist keine gültige Sicherung.'}
+ $('file').value='';
+});
+
+/* ---------- Installieren ---------- */
+let deferred=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();deferred=e;$('install').classList.add('on')});
+$('install').addEventListener('click',async()=>{if(!deferred)return;deferred.prompt();await deferred.userChoice.catch(()=>{});deferred=null;$('install').classList.remove('on')});
+addEventListener('appinstalled',()=>$('install').classList.remove('on'));
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+navigator.storage?.persist?.().catch(()=>{});
+
+/* ---------- Start ---------- */
+$('fdate').value=today();
+load();showSettings();render();
+if(!entries.length)$('imp').open=true;
+}
+</script>
+</body>
+</html>
