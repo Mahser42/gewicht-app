@@ -70,13 +70,17 @@ textarea{font:15px/1.4 ui-monospace,monospace;width:100%;min-height:140px;paddin
 #install{display:none;background:var(--acc);color:#10201f;margin-top:16px}
 #install.on{display:inline-block}
 input[type=file]{display:none}
-.applink{display:inline-block;margin-top:24px;font-size:14px;color:var(--mute)}
+.tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;background:#ffffff1f;border-radius:12px}
+.tabs a{display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:9px;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.tabs a[aria-current]{background:#fff;color:var(--top)}
+.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:480px){form{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}form button[type=submit]{grid-column:1/-1}.figs strong{font-size:22px}th,td{padding-inline:3px}table{font-size:14px}}
 </style>
 </head>
 <body>
 <header class="band">
  <div class="wrap">
+  <nav class="tabs" aria-label="App wechseln"><a href="./" aria-current="page">Gewicht</a><a href="training/">Training</a></nav>
   <h1>Gewichtsverlauf</h1>
   <div class="now"><b id="cur">–</b><span>kg</span></div>
   <p class="sub" id="since">Daten werden geladen …</p>
@@ -139,7 +143,6 @@ input[type=file]{display:none}
    <p class="note">Deine Messungen werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere ab und zu eine Sicherung (z. B. in Google Drive), damit nichts verloren geht, wenn du das Handy wechselst oder die Browserdaten löschst.</p>
   </details>
 
-  <a class="applink" href="training/">→ Zum Trainings-Tagebuch</a>
  </div>
 </main>
 

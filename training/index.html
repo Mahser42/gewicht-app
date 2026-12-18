@@ -83,13 +83,17 @@ summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:
 #install.on{display:inline-block}
 input[type=file]{display:none}
 a{color:inherit}
-.applink{display:inline-block;margin-top:24px;font-size:14px;color:var(--mute)}
+.tabs{display:inline-flex;gap:4px;padding:4px;margin-bottom:16px;background:#ffffff1f;border-radius:12px}
+.tabs a{display:flex;align-items:center;min-height:40px;padding:0 16px;border-radius:9px;color:#fff;text-decoration:none;font-weight:600;font-size:15px}
+.tabs a[aria-current]{background:#fff;color:var(--top)}
+.tabs a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 @media(max-width:480px){.figs strong{font-size:22px}.srow{grid-template-columns:20px minmax(0,1fr) auto minmax(0,1fr) auto 36px;gap:4px}}
 </style>
 </head>
 <body>
 <header class="band">
  <div class="wrap">
+  <nav class="tabs" aria-label="App wechseln"><a href="../">Gewicht</a><a href="./" aria-current="page">Training</a></nav>
   <h1>Trainings-Tagebuch</h1>
   <div class="big" id="headline">–</div>
   <p class="sub" id="headsub">Daten werden geladen …</p>
@@ -157,7 +161,6 @@ a{color:inherit}
    <p class="note">Deine Trainings werden nur auf diesem Handy gespeichert, nirgendwo sonst. Speichere ab und zu eine Sicherung (z. B. in Google Drive), damit nichts verloren geht.</p>
   </details>
 
-  <a class="applink" href="../">→ Zum Gewichtsverlauf</a>
  </div>
 </main>
 
